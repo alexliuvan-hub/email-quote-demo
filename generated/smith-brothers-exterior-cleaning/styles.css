@@ -8,8 +8,18 @@
   --brand: #0f3d32;
   --accent: #1f8a7a;
   --accent-soft: #d9f1ec;
+  --brand-rgb: 15, 61, 50;
+  --accent-rgb: 31, 138, 122;
+  --tint: #f7faf8;
+  --bg-top: #e7eef2;
+  --bg-bottom: #dce7e2;
+  --chip: var(--accent);
+  --box-mid: #1a5244;
+  --box-end: #243c36;
+  --bar: transparent;
+  --bar-size: 0;
   --line: rgba(20, 32, 28, 0.12);
-  --shadow: 0 24px 60px rgba(15, 61, 50, 0.14);
+  --shadow: 0 24px 60px rgba(var(--brand-rgb), 0.14);
   --radius: 18px;
   --font-ui: 'Figtree', Georgia, sans-serif;
   --font-display: 'Source Serif 4', Georgia, serif;
@@ -31,9 +41,9 @@ body {
   font-family: var(--font-ui);
   color: var(--ink);
   background:
-    radial-gradient(1200px 600px at 10% -10%, rgba(31, 138, 122, 0.18), transparent 55%),
-    radial-gradient(900px 500px at 90% 0%, rgba(15, 61, 50, 0.16), transparent 50%),
-    linear-gradient(180deg, #e7eef2 0%, var(--paper) 45%, #dce7e2 100%);
+    radial-gradient(1200px 600px at 10% -10%, rgba(var(--accent-rgb), 0.18), transparent 55%),
+    radial-gradient(900px 500px at 90% 0%, rgba(var(--brand-rgb), 0.16), transparent 50%),
+    linear-gradient(180deg, var(--bg-top) 0%, var(--paper) 45%, var(--bg-bottom) 100%);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -73,7 +83,7 @@ body {
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--accent);
+  color: var(--chip);
 }
 
 .layout {
@@ -125,7 +135,7 @@ body {
 
 .tier {
   border: 1.5px solid var(--line);
-  background: #f7faf8;
+  background: var(--tint);
   color: var(--brand);
   border-radius: 12px;
   padding: 0.85rem 0.5rem;
@@ -138,7 +148,7 @@ body {
 
 .tier:hover {
   transform: translateY(-1px);
-  border-color: rgba(15, 61, 50, 0.35);
+  border-color: rgba(var(--brand-rgb), 0.35);
 }
 
 .tier.is-selected {
@@ -167,7 +177,7 @@ body {
   border: 1.5px solid var(--line);
   border-radius: 12px;
   padding: 0.75rem 0.6rem;
-  background: #f7faf8;
+  background: var(--tint);
   cursor: pointer;
   font-weight: 600;
   font-size: 0.92rem;
@@ -176,7 +186,7 @@ body {
 
 .story:has(input:checked) {
   border-color: var(--brand);
-  background: rgba(15, 61, 50, 0.08);
+  background: rgba(var(--brand-rgb), 0.08);
 }
 
 .story input {
@@ -195,7 +205,7 @@ body {
   border: 1.5px solid var(--line);
   border-radius: 12px;
   padding: 0.8rem 0.9rem;
-  background: #f7faf8;
+  background: var(--tint);
   cursor: pointer;
   font-weight: 600;
   font-size: 0.95rem;
@@ -203,12 +213,12 @@ body {
 }
 
 .addon:hover {
-  border-color: rgba(15, 61, 50, 0.28);
+  border-color: rgba(var(--brand-rgb), 0.28);
 }
 
 .addon:has(input:checked) {
   border-color: var(--brand);
-  background: rgba(15, 61, 50, 0.08);
+  background: rgba(var(--brand-rgb), 0.08);
 }
 
 .addon input {
@@ -228,9 +238,11 @@ body {
   position: sticky;
   top: 1rem;
   background:
-    linear-gradient(160deg, #0f3d32 0%, #1a5244 55%, #243c36 100%);
+    linear-gradient(160deg, var(--brand) 0%, var(--box-mid) 55%, var(--box-end) 100%);
   color: #f4f7f5;
   border: none;
+  border-top: var(--bar-size) solid var(--bar);
+  background-origin: border-box;
   overflow: hidden;
 }
 
@@ -239,7 +251,7 @@ body {
   position: absolute;
   inset: auto -20% -40% 20%;
   height: 70%;
-  background: radial-gradient(circle, rgba(31, 138, 122, 0.4), transparent 65%);
+  background: radial-gradient(circle, rgba(var(--accent-rgb), 0.4), transparent 65%);
   pointer-events: none;
 }
 

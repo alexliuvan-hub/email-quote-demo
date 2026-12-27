@@ -8,6 +8,8 @@
  *   - Replace {{BUSINESS_NAME}} in HTML
  *   - Replace {{FOR_AREA}} with " for <area>" from an optional `area` column
  *   - Open on pressure washing when an optional `focus` column says "pressure"
+ *   - Use the business's own colors from optional `dark` and `accent` columns
+ *     (#rrggbb; dark = price box and headings, accent = highlights; blank = green)
  * Also refreshes LINKS.md with live GitHub Pages URLs.
  *
  * Run from the project root:
@@ -36,6 +38,43 @@ const AREA_TOKEN = "{{FOR_AREA}}";
 
 function escapeHtml(text) {
   return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+const HEX = /^#[0-9a-f]{6}$/i;
+const toRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+/** Mix `hex` with `other`; amount = share of `other` (0 to 1). */
+const mix = (hex, other, amount) =>
+  "#" + toRgb(hex).map((v, i) => Math.round(v * (1 - amount) + toRgb(other)[i] * amount).toString(16).padStart(2, "0")).join("");
+/** Contrast of white text on `hex` (WCAG ratio, 1 to 21). */
+const whiteContrast = (hex) => {
+  const [r, g, b] = toRgb(hex).map((v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+  return 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05);
+};
+
+/** A <style> tag that recolors the page, or "" for the default green. */
+function themeStyle(dark, accent) {
+  if (!HEX.test(dark) || !HEX.test(accent)) return "";
+  let brand = dark;
+  while (whiteContrast(brand) < 8.5) brand = mix(brand, "#000000", 0.08); // keep the price easy to read
+  const vars = {
+    "--brand": brand,
+    "--brand-rgb": toRgb(brand).join(", "),
+    "--accent": accent,
+    "--accent-rgb": toRgb(accent).join(", "),
+    "--accent-soft": mix(accent, "#ffffff", 0.84),
+    "--chip": brand,
+    "--bar": accent,
+    "--bar-size": "6px",
+    "--ink": "#17191f",
+    "--ink-soft": "#474c57",
+    "--paper": "#f5f6f8",
+    "--tint": "#f9fafb",
+    "--bg-top": mix(brand, "#ffffff", 0.9),
+    "--bg-bottom": mix(accent, "#ffffff", 0.88),
+    "--box-mid": mix(brand, "#ffffff", 0.07),
+    "--box-end": brand,
+  };
+  return `<style>:root{${Object.entries(vars).map(([k, v]) => `${k}:${v}`).join(";")}}</style>`;
 }
 
 function slugify(name) {
@@ -76,6 +115,8 @@ function loadBusinessNames(csvPath) {
   const nameIdx = header.indexOf("business_name");
   const areaIdx = header.indexOf("area");
   const focusIdx = header.indexOf("focus");
+  const darkIdx = header.indexOf("dark");
+  const accentIdx = header.indexOf("accent");
   if (nameIdx === -1) return [];
 
   const names = [];
@@ -84,7 +125,9 @@ function loadBusinessNames(csvPath) {
     const name = (cols[nameIdx] || "").trim();
     const area = areaIdx === -1 ? "" : (cols[areaIdx] || "").trim();
     const focus = focusIdx !== -1 && (cols[focusIdx] || "").trim() === "pressure" ? "pressure" : "windows";
-    if (name) names.push({ name, area, focus });
+    const dark = darkIdx === -1 ? "" : (cols[darkIdx] || "").trim();
+    const accent = accentIdx === -1 ? "" : (cols[accentIdx] || "").trim();
+    if (name) names.push({ name, area, focus, theme: themeStyle(dark, accent) });
   }
   return names;
 }
@@ -119,7 +162,7 @@ function parseCsvLine(line) {
   return out;
 }
 
-function writePersonalizedCopy(businessName, area, focus, destDir) {
+function writePersonalizedCopy(businessName, area, focus, theme, destDir) {
   const forArea = area ? ` for ${escapeHtml(area)}` : "";
   mkdirSync(destDir, { recursive: true });
 
@@ -139,6 +182,7 @@ function writePersonalizedCopy(businessName, area, focus, destDir) {
       const out = text
         .split(TOKEN).join(escapeHtml(businessName))
         .split(AREA_TOKEN).join(forArea)
+        .split("{{THEME}}").join(theme)
         .split("{{FOCUS}}").join(focus)
         .split("{{SERVICE}}").join(focus === "pressure" ? "pressure washing and window cleaning" : "window cleaning");
       writeFileSync(join(destDir, filename), out, "utf8");
@@ -205,14 +249,14 @@ function main() {
   const slugs = [];
   console.log(`Generating ${names.length} site(s) into generated/ ...`);
 
-  for (const { name, area, focus } of names) {
+  for (const { name, area, focus, theme } of names) {
     const base = slugify(name);
     const count = usedSlugs.get(base) || 0;
     usedSlugs.set(base, count + 1);
     const slug = count === 0 ? base : `${base}-${count + 1}`;
     slugs.push(slug);
 
-    writePersonalizedCopy(name, area, focus, join(OUT_DIR, slug));
+    writePersonalizedCopy(name, area, focus, theme, join(OUT_DIR, slug));
     console.log(`  OK  "${name}" -> generated/${slug}/`);
   }
 
