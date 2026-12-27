@@ -23,6 +23,7 @@
 
 html,
 body {
+  overflow-x: clip;
   min-height: 100%;
 }
 
@@ -144,6 +145,10 @@ body {
   border-color: var(--accent);
   background: var(--accent-soft);
   color: var(--ink);
+}
+
+[hidden] {
+  display: none !important;
 }
 
 .stories {

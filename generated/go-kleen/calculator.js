@@ -1,110 +1,48 @@
 /**
- * Go Kleen — quote pricing (adapted from BrightPath calculator logic)
- * Exterior is always included for priced tiers; add-ons are optional.
+ * Sample pricing for the quote demo. Every number here is a placeholder:
+ * swap in the client's real rates before this goes on their site.
  */
 
-/** @typedef {'25'|'40'|'60'|'80'|'100'|'101+'} PaneTier */
-
-/**
- * Demo rates by pane tier (placeholder — swap for Pinpoint's real numbers).
- * @type {Record<Exclude<PaneTier, '101+'>, {
- *   exterior: number,
- *   screens: number,
- *   interior: number,
- *   tracks: number,
- *   pressureWash: number
- * }>}
- */
 export const PRICE_TABLE = {
-  '25': { exterior: 275, screens: 50, interior: 100, tracks: 100, pressureWash: 150 },
-  '40': { exterior: 315, screens: 80, interior: 160, tracks: 160, pressureWash: 175 },
-  '60': { exterior: 345, screens: 100, interior: 195, tracks: 240, pressureWash: 200 },
-  '80': { exterior: 495, screens: 150, interior: 320, tracks: 320, pressureWash: 225 },
-  '100': { exterior: 595, screens: 200, interior: 400, tracks: 400, pressureWash: 250 },
+  '25': { exterior: 275, screens: 50, interior: 100, tracks: 100 },
+  '40': { exterior: 315, screens: 80, interior: 160, tracks: 160 },
+  '60': { exterior: 345, screens: 100, interior: 195, tracks: 240 },
+  '80': { exterior: 495, screens: 150, interior: 320, tracks: 320 },
+  '100': { exterior: 595, screens: 200, interior: 400, tracks: 400 },
 };
 
-export const TIER_ORDER = ['25', '40', '60', '80', '100', '101+'];
+export const PRESSURE_TABLE = { driveway: 150, patio: 125, siding: 300 };
+
+/** Taller homes cost more. Applies to windows and siding, not ground-level work. */
+export const STORY_MULTIPLIER = { '1': 1, '2': 1.2, '3': 1.4 };
+
+const roundTo5 = (n) => Math.round(n / 5) * 5;
 
 /**
- * @typedef {Object} AddOns
- * @property {boolean} [screens]
- * @property {boolean} [interior]
- * @property {boolean} [tracks]
- * @property {boolean} [pressureWash]
+ * @param {{ windows: boolean, pressure: boolean, tier: string|null, stories: string,
+ *   addOns: Record<string, boolean>, surfaces: Record<string, boolean> }} s
+ * @returns {{ status: 'empty'|'custom'|'priced', total: number|null }}
  */
+export function calculateQuote(s) {
+  const multiplier = STORY_MULTIPLIER[s.stories] ?? 1;
+  let total = 0;
 
-/**
- * @typedef {Object} QuoteResult
- * @property {boolean} isCustom
- * @property {number|null} total
- * @property {string} display
- * @property {string} disclaimer
- * @property {PaneTier|null} tier
- * @property {AddOns} addOns
- */
-
-/**
- * @param {AddOns} [addOns]
- * @returns {{ screens: boolean, interior: boolean, tracks: boolean, pressureWash: boolean }}
- */
-export function normalizeAddOns(addOns = {}) {
-  return {
-    screens: Boolean(addOns.screens),
-    interior: Boolean(addOns.interior),
-    tracks: Boolean(addOns.tracks),
-    pressureWash: Boolean(addOns.pressureWash),
-  };
-}
-
-/**
- * Calculate estimate for a selected pane tier and add-ons.
- * Exterior is always included for priced tiers.
- * @param {PaneTier|string|null} tier
- * @param {AddOns} [addOns]
- * @returns {QuoteResult}
- */
-export function calculateQuote(tier, addOns = {}) {
-  const disclaimer =
-    'Demo estimate only — sample rates for Go Kleen. Final price may vary after an on-site assessment.';
-
-  if (!tier || !TIER_ORDER.includes(String(tier))) {
-    return {
-      isCustom: false,
-      total: null,
-      display: 'Select a pane count to see your estimate.',
-      disclaimer,
-      tier: null,
-      addOns: normalizeAddOns(addOns),
-    };
+  if (s.windows) {
+    if (s.tier === '101+') return { status: 'custom', total: null };
+    const rates = PRICE_TABLE[s.tier];
+    if (!rates) return { status: 'empty', total: null };
+    let windows = rates.exterior;
+    for (const key of ['interior', 'screens', 'tracks']) {
+      if (s.addOns[key]) windows += rates[key];
+    }
+    total += windows * multiplier;
   }
 
-  const normalizedTier = /** @type {PaneTier} */ (String(tier));
-  const selectedAddOns = normalizeAddOns(addOns);
-
-  if (normalizedTier === '101+') {
-    return {
-      isCustom: true,
-      total: null,
-      display: 'Contact us for a custom quote.',
-      disclaimer,
-      tier: '101+',
-      addOns: selectedAddOns,
-    };
+  if (s.pressure) {
+    for (const key of Object.keys(PRESSURE_TABLE)) {
+      if (s.surfaces[key]) total += PRESSURE_TABLE[key] * (key === 'siding' ? multiplier : 1);
+    }
   }
 
-  const rates = PRICE_TABLE[normalizedTier];
-  let total = rates.exterior;
-  if (selectedAddOns.screens) total += rates.screens;
-  if (selectedAddOns.interior) total += rates.interior;
-  if (selectedAddOns.tracks) total += rates.tracks;
-  if (selectedAddOns.pressureWash) total += rates.pressureWash;
-
-  return {
-    isCustom: false,
-    total,
-    display: `$${total}`,
-    disclaimer,
-    tier: normalizedTier,
-    addOns: selectedAddOns,
-  };
+  return total > 0 ? { status: 'priced', total: roundTo5(total) } : { status: 'empty', total: null };
 }

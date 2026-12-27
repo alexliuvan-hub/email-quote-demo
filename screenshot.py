@@ -1,5 +1,5 @@
 """
-Take a preview screenshot of every demo in generated/ and save it to previews/<slug>.png.
+Take a preview screenshot of every demo in generated/ and save it to previews/<slug>.jpg.
 previews/ is NOT wiped by generate.mjs, so screenshots survive regenerating.
 
 Run from the project root after `node generate.mjs`:
@@ -18,12 +18,12 @@ os.makedirs(OUT, exist_ok=True)
 redo = "--all" in sys.argv
 
 handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=ROOT)
-handler.log_message = lambda *a: None
+http.server.SimpleHTTPRequestHandler.log_message = lambda *a: None
 httpd = socketserver.TCPServer(("127.0.0.1", PORT), handler)
 threading.Thread(target=httpd.serve_forever, daemon=True).start()
 
 slugs = sorted(d for d in os.listdir(GEN) if os.path.isfile(os.path.join(GEN, d, "index.html")))
-todo = [s for s in slugs if redo or not os.path.exists(os.path.join(OUT, f"{s}.png"))]
+todo = [s for s in slugs if redo or not os.path.exists(os.path.join(OUT, f"{s}.jpg"))]
 print(f"{len(todo)} screenshot(s) to take")
 with sync_playwright() as p:
     browser = p.chromium.launch()
@@ -31,10 +31,16 @@ with sync_playwright() as p:
     for slug in todo:
         page.goto(f"http://127.0.0.1:{PORT}/generated/{slug}/")
         page.wait_for_timeout(1800)
-        page.click('[data-tier="40"]')
-        page.check("text=Screen cleaning")
-        page.wait_for_timeout(1200)
-        page.screenshot(path=os.path.join(OUT, f"{slug}.png"), full_page=True)
+        if page.get_attribute("body", "data-focus") == "pressure":
+            page.check('[data-surface="driveway"]')
+            page.check('[data-surface="siding"]')
+        else:
+            page.click('[data-tier="40"]')
+            page.check('[data-addon="screens"]')
+        page.wait_for_timeout(600)
+        # Crop to the name, options and price so it reads well on a phone.
+        page.screenshot(path=os.path.join(OUT, f"{slug}.jpg"), type="jpeg", quality=82,
+                        clip={"x": 0, "y": 0, "width": 1100, "height": 640})
         print("  OK", slug)
     browser.close()
 httpd.shutdown()

@@ -5,8 +5,9 @@
  * (e.g. businesses.csv, texasbusinesses.csv), merges names, then for each:
  *   - Create generated/<slug>/
  *   - Copy index.html, calculator.js, app.js, styles.css
- *   - Replace {{BUSINESS_NAME}} in HTML + calculator.js
+ *   - Replace {{BUSINESS_NAME}} in HTML
  *   - Replace {{FOR_AREA}} with " for <area>" from an optional `area` column
+ *   - Open on pressure washing when an optional `focus` column says "pressure"
  * Also refreshes LINKS.md with live GitHub Pages URLs.
  *
  * Run from the project root:
@@ -74,6 +75,7 @@ function loadBusinessNames(csvPath) {
   const header = parseCsvLine(lines[0]).map((h) => h.trim());
   const nameIdx = header.indexOf("business_name");
   const areaIdx = header.indexOf("area");
+  const focusIdx = header.indexOf("focus");
   if (nameIdx === -1) return [];
 
   const names = [];
@@ -81,7 +83,8 @@ function loadBusinessNames(csvPath) {
     const cols = parseCsvLine(lines[i]);
     const name = (cols[nameIdx] || "").trim();
     const area = areaIdx === -1 ? "" : (cols[areaIdx] || "").trim();
-    if (name) names.push({ name, area });
+    const focus = focusIdx !== -1 && (cols[focusIdx] || "").trim() === "pressure" ? "pressure" : "windows";
+    if (name) names.push({ name, area, focus });
   }
   return names;
 }
@@ -116,7 +119,7 @@ function parseCsvLine(line) {
   return out;
 }
 
-function writePersonalizedCopy(businessName, area, destDir) {
+function writePersonalizedCopy(businessName, area, focus, destDir) {
   const forArea = area ? ` for ${escapeHtml(area)}` : "";
   mkdirSync(destDir, { recursive: true });
 
@@ -127,13 +130,17 @@ function writePersonalizedCopy(businessName, area, destDir) {
       process.exit(1);
     }
 
-    if (filename === "index.html" || filename === "calculator.js") {
+    if (filename === "index.html") {
       const text = readFileSync(src, "utf8");
-      if (filename === "index.html" && !text.includes(TOKEN)) {
+      if (!text.includes(TOKEN)) {
         console.error(`${filename} has no ${TOKEN} token — tokenize the template first.`);
         process.exit(1);
       }
-      const out = text.split(TOKEN).join(businessName).split(AREA_TOKEN).join(forArea);
+      const out = text
+        .split(TOKEN).join(escapeHtml(businessName))
+        .split(AREA_TOKEN).join(forArea)
+        .split("{{FOCUS}}").join(focus)
+        .split("{{SERVICE}}").join(focus === "pressure" ? "pressure washing and window cleaning" : "window cleaning");
       writeFileSync(join(destDir, filename), out, "utf8");
     } else {
       cpSync(src, join(destDir, filename));
@@ -198,14 +205,14 @@ function main() {
   const slugs = [];
   console.log(`Generating ${names.length} site(s) into generated/ ...`);
 
-  for (const { name, area } of names) {
+  for (const { name, area, focus } of names) {
     const base = slugify(name);
     const count = usedSlugs.get(base) || 0;
     usedSlugs.set(base, count + 1);
     const slug = count === 0 ? base : `${base}-${count + 1}`;
     slugs.push(slug);
 
-    writePersonalizedCopy(name, area, join(OUT_DIR, slug));
+    writePersonalizedCopy(name, area, focus, join(OUT_DIR, slug));
     console.log(`  OK  "${name}" -> generated/${slug}/`);
   }
 
