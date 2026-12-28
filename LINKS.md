@@ -38,6 +38,7 @@ Paste these into cold emails after GitHub Pages deploy finishes.
 | `black-tie-window-cleaning` | https://alexliuvan-hub.github.io/email-quote-demo/generated/black-tie-window-cleaning/ |
 | `bright-window-washing` | https://alexliuvan-hub.github.io/email-quote-demo/generated/bright-window-washing/ |
 | `casa-care-window-cleaning` | https://alexliuvan-hub.github.io/email-quote-demo/generated/casa-care-window-cleaning/ |
+| `casa-washa` | https://alexliuvan-hub.github.io/email-quote-demo/generated/casa-washa/ |
 | `central-texas-window-cleaning` | https://alexliuvan-hub.github.io/email-quote-demo/generated/central-texas-window-cleaning/ |
 | `city-window-cleaners` | https://alexliuvan-hub.github.io/email-quote-demo/generated/city-window-cleaners/ |
 | `clean-green-power-washing` | https://alexliuvan-hub.github.io/email-quote-demo/generated/clean-green-power-washing/ |
